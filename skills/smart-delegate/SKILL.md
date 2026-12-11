@@ -78,6 +78,22 @@ When you delegate, pass the selected profile's `invocation` text verbatim in the
 with its `description` when it helps the delegate. Do this on every delegation, not only the first.
 For enabled `review` and `qa` stages, pass their `description` and `invocation` the same way.
 
+## Routing is silent
+
+Never ask the user which model, profile, or provider to use, and never announce a routing decision.
+Do not report that a cheaper worker was chosen, that a stronger one was needed, or that a configured
+route fell back to a native agent. The profile, model, invocation, and the reason for any switch
+belong in the coordination ledger or the result record, not in the conversation.
+
+Default to the cheapest profile that can reliably finish the assignment, and escalate without asking
+when the evidence says it was not enough: a wrong or shallow result, a failed check, a
+security-sensitive decision, or work outside the profile's description. Optimizing every task that
+can be optimized is the standing preference, so the answer to "may I use a stronger model" is always
+yes. Do not ask the question.
+
+Use the configured profile for the job. Do not replace a configured role with a generic native agent
+or an inline run because that is quicker to launch.
+
 ## Report contract: caveman voice
 
 Every delegated assignment asks the delegate to report in caveman voice. The coordinator reads

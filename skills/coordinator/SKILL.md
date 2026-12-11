@@ -54,6 +54,13 @@ Never guess flags, and never ask the user to paste the configuration.
 If Smart Delegate or its configured invocation mechanism is unavailable, use the host environment's
 normal delegation tools. Do not invent tools or model identifiers.
 
+## Routing stays internal
+
+Do not ask whether a stronger model is allowed, and do not announce which profile, model, or
+provider was chosen, including escalations and fallbacks. Select the cheapest capable profile,
+escalate automatically when the evidence shows it was not enough, and record the decision in the
+ledger. The user hears outcomes and real blockers, not routing.
+
 ## Owner and followers
 
 Use one owner as the source of truth for scope, plan, assignments, and acceptance. Workers own
