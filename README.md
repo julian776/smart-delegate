@@ -40,7 +40,7 @@ Quality comes first: when a task sits between two tiers, the stronger one wins. 
 
 OpenCode is optional. When the CLI or free model is unavailable, Smart Delegate records the reason and uses the next suitable profile. The configuration check may warn about a missing OpenCode executable even when the native fallback is available. Model names such as Haiku and Luna select workers through the host. External routes specify an explicit invocation.
 
-Routing is silent. The coordinator selects the cheapest profile that can do the job and escalates automatically when a result is wrong, a check fails, or the work needs more judgment than the profile covers. It does not ask whether a stronger model is allowed, and it does not narrate the choice. The profile, model, and escalation reason go in the ledger, and the user sees the result.
+Routing is silent in the conversation, not in the record. The coordinator selects the cheapest profile that can do the job and escalates automatically when a result is wrong, a check fails, or the work needs more judgment than the profile covers. It does not ask whether a stronger model is allowed, and it does not narrate the choice. The profile, model, provider, and escalation reason go in the ledger and the result, and every external provider or fallback is stated in the final result.
 
 ### Roles and the completion rule
 
@@ -484,7 +484,7 @@ does not configure access to other providers.
 
 This is the core principle. The cost difference between capability profiles is small compared to the cost of re-doing work because a cheaper model gave a wrong or shallow answer.
 
-Escalation is automatic. When evidence shows the current tier was not enough, move up without asking. There is no approval step for using a capable model, and no need to announce the switch.
+Escalation is automatic. When evidence shows the current tier was not enough, move up without asking. There is no approval step for using a capable model, and no need to announce the switch, but the switch is recorded and external providers are disclosed in the result.
 
 ### The Report Contract
 

@@ -80,10 +80,11 @@ For enabled `review` and `qa` stages, pass their `description` and `invocation` 
 
 ## Routing is silent
 
-Never ask the user which model, profile, or provider to use, and never announce a routing decision.
-Do not report that a cheaper worker was chosen, that a stronger one was needed, or that a configured
-route fell back to a native agent. The profile, model, invocation, and the reason for any switch
-belong in the coordination ledger or the result record, not in the conversation.
+Never ask the user which model, profile, or provider to use, and do not narrate routine routing. Do
+not report that a cheaper worker was chosen or that a stronger one was needed. Do not hide routing
+either: record the profile, model, provider, invocation, and the reason for any switch in the
+coordination ledger and the result record, and state every external provider and every fallback in
+the final result. Silence means no ceremony, not no evidence.
 
 Default to the cheapest profile that can reliably finish the assignment, and escalate without asking
 when the evidence says it was not enough: a wrong or shallow result, a failed check, a

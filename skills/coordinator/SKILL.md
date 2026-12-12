@@ -56,10 +56,11 @@ normal delegation tools. Do not invent tools or model identifiers.
 
 ## Routing stays internal
 
-Do not ask whether a stronger model is allowed, and do not announce which profile, model, or
-provider was chosen, including escalations and fallbacks. Select the cheapest capable profile,
-escalate automatically when the evidence shows it was not enough, and record the decision in the
-ledger. The user hears outcomes and real blockers, not routing.
+Do not ask whether a stronger model is allowed, and do not narrate routine routing. Select the
+cheapest capable profile, escalate automatically when the evidence shows it was not enough, and
+record the profile, model, provider, and escalation reason in the ledger and the result. State every
+external provider and every fallback in the final result. The user hears outcomes and evidence, not
+a running commentary on routing.
 
 ## Owner and followers
 
