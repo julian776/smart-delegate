@@ -216,32 +216,21 @@ environment's normal delegation mechanism with the selected model. Never invent 
 model or tool. If a configured invocation cannot be used, select the next suitable profile or use
 the environment's normal delegation mechanism.
 
-## Delegate the work, do not do the work
+## Delegate when it helps
 
-The agent running this skill is the reasoning tier. It decides what to do, writes the assignment,
-judges what comes back, and talks to the user. Execution belongs to a delegate.
+Delegation is a tool, not a rule. Delegate when it saves time, context, or tokens, when work can
+run in parallel, or when an isolated worker is useful. Small tasks can run on a cheaper profile;
+do not keep executor work on an expensive model when a cheaper capable worker can do it, and do not
+build a role machine for trivial work.
 
-Delegate by default. This is executor work, however small:
+When you delegate, give one bounded assignment: the outcome, boundaries, what done looks like, and
+the report you want. Launch independent assignments together when the environment supports it, and
+ask for conclusions or artifacts rather than raw context.
 
-- installing, downloading, or configuring a dependency, tool, or package
-- running a build, test, lint, format, or any other command to produce a result
-- finding where something is defined, listing usages, tracing a call path
-- writing code, tests, scripts, or documentation from a decided shape or plan
-- applying a change that has already been decided
-- repeating one mechanical operation across many files
-
-Keep these yourself:
-
-- anything that needs the user: a question, a confirmation, a report
-- deciding what to do, writing the assignment, and judging the delegate's result
-- reading just enough to write that assignment
-
-Delegation overhead is never a reason to keep executor work inline. Pick the cheapest profile that
-can do it instead. A one-line task is still a delegation, and it goes to the cheapest tier.
-
-When several independent assignments exist, launch them together when the environment supports it.
-Give each delegate a bounded assignment and ask for conclusions or artifacts rather than raw
-context.
+Whatever the workload, the worker must verify its own result before reporting back. Writing code
+or passing unit tests is not enough: it goes to the real environment, runs the flow, exercises the
+output, and checks it against what was asked. The delegator confirms that evidence before calling
+the task done. If verification was not possible, the report names the limitation plainly.
 
 ## Route work
 

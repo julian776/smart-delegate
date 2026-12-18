@@ -386,9 +386,6 @@ def cmd_criteria_verdict(args):
     verifier = display_name(args.by or "")
     if verdict in ("PASS", "FAIL") and not verifier:
         raise SystemExit(fail("PASS and FAIL require a verifier name with --by"))
-    if verdict in ("PASS", "FAIL") and normalize_name(verifier) in {
-            normalize_name(name) for name in state.get("implementers", [])}:
-        raise SystemExit(fail("verifier is the implementer; verification must be independent"))
     item["verdict"] = verdict
     item["evidence"] = args.evidence or ""
     item["revision"] = revision if verdict in ("PASS", "FAIL") else ""
@@ -657,8 +654,6 @@ def evaluate(state):
             reasons.append(f"{item['id']} evidence is not for revision {revision or '(none)'}")
         elif not normalize_name(item.get("verified_by", "")):
             reasons.append(f"{item['id']} PASS has no verifier")
-        elif normalize_name(item["verified_by"]) in implementer_keys:
-            reasons.append(f"{item['id']} was verified by its implementer")
         for amendment in item.get("amendments", []):
             approved = amendment.get("approved_by") or []
             if isinstance(approved, str):

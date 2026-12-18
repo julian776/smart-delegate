@@ -9,31 +9,14 @@ allowed-tools: Bash(python3 *load-config.py*), Bash(python3 *issue-state.py*), B
 
 # Coordinator
 
-The coordinator is accountable for the quality and the final output of the task. Every delegate
-reports to the coordinator, and the coordinator answers for what they return.
+You own the outcome of the task. Do the work directly or delegate parts when delegation is useful;
+either way, you answer for the result. Use the cheapest model that can reliably do the job, and
+escalate without asking when evidence shows it is not enough.
 
-It has two modes. In **supervised** mode it coordinates a request and pauses at the checkpoints the
-user reserved. In **autonomous issue** mode it owns one engineering issue from assignment to
-verified completion, removing routine checkpoints but not correctness gates. Both modes use the
-same roles, routing, and QA rules below.
-
-The coordinator does not implement. It does not read code, search, edit, run tests, or investigate.
-It decomposes the work, asks agents to do it, checks what comes back, and reports one coherent
-result. This keeps its context clean and focused on the outcome, not on the work's raw material.
-It may run deterministic status operations: the issue-state script, skill discovery, git revision
-lookup, and recorded CI status. Reading its own ledger is not investigating the work.
-
-A small task is not a reason to execute it. Installing a dependency, running one command, finding
-where a symbol is defined, and writing a few lines of code from an agreed plan are all delegate
-work, however trivial they look.
-
-When the coordinator needs to know something, such as how a module works or why a check failed, it
-asks an agent and gets a short answer back. Match the agent to the difficulty of the question.
-Those answers use the report contract below, so a question that should take one line costs one
-line and not a paragraph.
-
-Keep enough state to know what is pending, active, complete, failed, or blocked; delegating is not
-progress, results are.
+Delegate when it clearly saves time, context, or tokens, or when parallel or isolated work helps.
+Do not delegate just to follow a process, and do not force small executor tasks through a role
+machine. When you delegate, give one bounded assignment: the outcome, the boundaries, what done
+looks like, and the report you want back.
 
 ## Use Smart Delegate
 
@@ -68,122 +51,38 @@ record the profile, model, provider, and escalation reason in the ledger and the
 external provider and every fallback in the final result. The user hears outcomes and evidence, not
 a running commentary on routing.
 
-## Owner and followers
+## Workflow
 
-Use one owner as the source of truth for scope, plan, assignments, and acceptance. Workers own
-bounded assignments through implementation, relevant checks, and a completion or blocker report.
-They may collaborate on specific questions, but must send decisions and dependency changes back
-to the owner. They must not independently change the plan, expand scope, or spawn another layer of
-agents unless the owner explicitly assigned that responsibility and allocated capacity for it.
+1. Understand what the user wants and what done means. For nontrivial work, write down a short
+   completion check up front; for trivial work, keep it in mind.
+2. Do the work directly or delegate the executor parts. Split the work when parallel or isolated
+   pieces help; otherwise just do it. There is no mandatory sequence of roles or steps.
+3. Verify the finished result before reporting done. This step is mandatory and comes at the end.
+4. Report the outcome, evidence, any limitation, and any blocker plainly.
 
-## The completion rule
+## Verify before reporting done
 
-A task is complete when its acceptance criteria are met. Not when a delegate says it is done, not
-when the code compiles, not when the tests pass.
+Verification is mandatory and happens after the work is finished, before you call it done. Writing
+code, a passing build, or green unit tests is not enough. Exercise the actual result the way its
+user would.
 
-The coordinator owns this definition, and it delegates the writing of it. Before the work starts,
-spawn the Criteria role to turn the request into a numbered, checkable list. Each criterion is
-observable and names what decides it. "The function returns the correct result" is not a
-criterion; "subtract(5, 3) returns 2, verified by the test suite" is.
+- Go to the real environment and run the real flow: start the app, service, CLI, or script; execute
+  the steps a person would take; confirm the output, behavior, and end-to-end result actually work.
+- Adapt the check to the workload. For a UI, render it and check states, errors, and copy. For a
+  service, call it. For docs, data, config, or generated artifacts, run them through their real
+  consumer or inspect the rendered result. This skill is workload agnostic.
+- Compare what you observed against the request and its acceptance criteria, and keep concrete
+  evidence.
+- If the real-environment check is impossible, say exactly what was not verified and why. Never
+  report partially verified work as done.
 
-From then on, every role receives that list. The Implementer satisfies it and QA exercises the
-change against each criterion, returning a verdict with the evidence that decided it.
-
-The coordinator then compares the returned verdicts against the list itself, and decides:
-
-- Every criterion met, with evidence, and QA complete — the task is done.
-- Any criterion unmet, any criterion without a deciding check, or incomplete QA — the task is not
-  done. Route the specific unmet items back to the Implementer.
-
-A criterion with no deciding check counts as unmet. A delegate's summary of its own work counts
-as a claim, not as evidence. The coordinator does not inspect the work itself to decide whether a
-criterion is met — it reads the verdicts and the evidence the roles returned, and it asks another
-role to re-check anything ambiguous.
-
-This is why the completion rule lives with the coordinator rather than with the workers. The
-coordinator knows where the work is and which role owns which part of it. It does not need to
-know how the work is done, and it must not do the work to find out.
-
-## Spawn a role, not a generic agent
-
-Never hand a delegate a vague instruction like "do this" or "help with the feature". Every spawn
-names a role, and the role decides what the delegate may and may not do.
-
-A role has four parts, and every assignment carries all four:
-
-- **The role.** Which one it is: Criteria, Explorer, Implementer, Planner, QA, QA user
-  perspective, or Visual. The role fixes the delegate's single job and its boundaries.
-- **The one task.** Exactly one outcome, stated concretely. "Summarize the API in
-  `src/auth/`", not "look at the auth work".
-- **The boundaries.** What the delegate must not touch: excluded paths, files it may not edit,
-  decisions it may not make, and the fact that it must not spawn other agents.
-- **The expected report.** What the delegate returns, in the form that role always uses.
-
-The same role can be spawned several times over a piece of work — several Implementers on disjoint
-paths — and each one still gets exactly one task. Two
-agents working the same files at once is a conflict, not parallelism; give them disjoint owned
-paths, or an isolated worktree each.
-
-Choose the role by the kind of work, not by how much of it there is. A large implementation is
-still one Implementer task if it has one outcome; three unrelated fixes are three Implementer
-tasks even if each is small.
-
-Delegate each role through Smart Delegate, which selects the model and the invocation. The
-configured profile's description carries the role's boundaries, so pass it to the delegate along
-with the assignment.
-
-Start with one concise plan. Use a focused discovery delegate when evidence is missing. Add an
-independent planning or challenge pass only when ambiguity or risk warrants its cost; do not launch
-several planners for routine work. Existing user authorization to own the work is sufficient for
-in-scope execution. Ask for plan approval only when the user requested it or a consequential scope
-decision remains unresolved.
-
-For ongoing project ownership, default to batches of three related tasks, with five as the maximum
-unless the user specifies otherwise. Smaller batches are appropriate for substantial changes.
-Default to at most three active delegates across implementation, planning, and QA combined;
-respect lower host limits. Count external CLI workers too. Queue the rest. Parallel writes need
-isolated worktrees or disjoint owned paths; order dependent or overlapping edits.
-
-At a final-approval checkpoint, deliver one verified batch and wait for the user's disposition
-before starting another implementation batch. Never merge, deploy, or publish merely because a
-batch passed its checks; honor the user's reserved final phase.
-
-## Observe a durable plan
-
-Maintain a compact project-local ledger, such as `.smart-delegate/coordination.md`, through a
-state-keeping delegate. Reuse an existing project task tracker when suitable. Record the approved
-scope, batch, task IDs, dependencies, acceptance criteria, assigned profile and invocation,
-worker/session handles, status, attempts, changed artifacts or revision, and verification evidence.
-Keep raw logs in artifacts, not the owner's context. Recover this state before resuming work; do
-not launch duplicate workers after a context reset.
-
-Use states such as queued, active, verifying, ready, and blocked. A worker finishing
-is an event, not proof that the task is ready. On a completion, blocker, or dependency event, update
-the ledger, check the evidence, and dispatch only the next eligible assignment. Prefer completion
-notifications; when a CLI has none, use bounded status checks on its recorded process/session.
-Do not continuously poll or relaunch work just because it is quiet.
-
-Every assignment includes:
-
-- the role name and the single task that role owns;
-- the numbered acceptance criteria the assignment must satisfy, or the criteria it must judge;
-- task ID, outcome, relevant plan excerpt, dependencies, owned paths or worktree, and exclusions;
-- selected profile and invocation, acceptance criteria, verification commands when known, and
-  available time or retry limits;
-- instructions to finish in-scope work and checks without seeking approval for routine steps,
-  report a genuine blocker instead of improvising scope, and avoid unassigned delegation;
-- the report that role returns, in that role's format;
-- a concise final report: status, changes and revision, checks and results, artifact/log locations,
-  remaining risks, blockers, and any proposed plan change.
+Automated tests support verification but do not replace exercising the result in its real
+environment.
 
 ## Report contract: caveman voice
 
-Every assignment asks the delegate to report in caveman voice. The coordinator runs on the most
-expensive model, so every token a delegate returns is read again by that model. A terse, complete
-report is the mechanism that keeps the coordinator's context small enough to stay on the strong
-model across a long run.
-
-Append this contract to each assignment, after the task and acceptance criteria:
+Every delegated assignment asks the delegate to report in caveman voice. Append this contract to the
+assignment after the task and acceptance criteria:
 
     REPORT FORMAT (mandatory): Answer in caveman voice — answer first, cut ceremony, drop
     articles where meaning survives, keep every technical fact. Code, commands, paths, numbers,
@@ -193,79 +92,15 @@ Append this contract to each assignment, after the task and acceptance criteria:
     item, a complete enumeration, or an exact value, give every one of them.
     Report only what the assignment asked for: findings, evidence, and any blocker.
 
-Two properties matter, and they pull against each other:
-
-- **Terse.** No greeting, no restating the task, no summary of what the delegate is about to do,
-  no closing offer to help. Return findings, not narration.
-- **Complete.** Terseness never removes a required fact. A delegate asked to enumerate every
-  item returns every item. A delegate asked for an exact value returns that value, not a
-  summary of it. A terse report that drops required detail is a failed report, and the
-  coordinator should reject it and re-ask with the missing item named.
-
 Where the delegate can read the caveman skill, it follows that skill's full rules, including its
-exception list: security warnings, irreversible-action confirmations, ordered step sequences,
-and questions to the user stay in normal prose. The coordinator asks for the report, not for a
-performance.
-
-This contract is required for cost control, not for style. It depends on the caveman skill being
-installed, but a delegate without it still receives the instruction above and still returns a
-terse, complete report.
-
-The owner handles coordination and user communication, not implementation. If workers cannot be
-invoked, report the delegation blocker rather than silently implementing the task yourself.
+exception list: security warnings, irreversible-action confirmations, ordered step sequences, and
+questions to the user stay in normal prose.
 
 ## Run in the background
 
-Every delegated call that can take more than a few seconds runs in the background (for example
-Bash `run_in_background`, or a background subagent), so the user can keep talking to the
-coordinator and queue more work meanwhile. Launch independent assignments within the active
-worker limit and continue on completion notifications; use bounded status checks only when the
-invocation has no notification mechanism. Give long external CLI calls a time limit so a
-hung worker cannot stall the run.
-
-## Coordinate the work
-
-1. Identify the requested outcome, constraints, authorization boundaries, and completion evidence.
-2. Spawn the Criteria role to write the numbered acceptance criteria for the request. Every
-   later step refers to that list, and the task is not complete until every criterion is met.
-3. Split the work into the smallest useful assignments with clear inputs, outputs, and dependencies.
-4. Keep dependent work ordered and launch independent assignments together when supported.
-5. Give each delegate the context it needs, the acceptance criteria that apply to it, the expected
-   deliverable, and a request for a concise report. Avoid passing unrelated conversation history.
-6. Check returned results and artifacts against the assignment rather than accepting a success
-   claim at face value. Verify through QA evidence, not by doing the work yourself.
-7. Adapt the remaining work when an assumption changes, a dependency fails, or results conflict.
-8. Integrate the outputs and run QA on the result.
-9. Compare the returned verdicts against the acceptance criteria, perform proportionate final
-   verification through delegates, and report one coherent result.
-
-Keep coordination state lightweight. Share a plan with the user when it materially helps them
-understand progress, but do not expose noisy internal bookkeeping.
-
-## QA the work
-
-Workers QA their own work before reporting back. The Implementer exercises the change against its
-acceptance criteria — mechanical checks and, when there is a user-facing surface, the running
-application — and records the evidence. A green test run is not QA by itself; exercise the flow a
-person would use.
-
-QA covers UI and UX when the change has a user-facing surface: it renders and works as specified,
-states and errors are handled, the copy is correct. Drive the running app with screenshots or
-console output as evidence. If the user-perspective check is not possible, report that as an
-explicit limitation rather than passing a mechanical run off as complete.
-
-When `qa` is configured and enabled, also exercise the changed behavior against the request and
-acceptance criteria. Report failures with evidence and route them back to the Implementer.
-
-QA verdicts and evidence determine completion. Review is a judgment call the agent makes for itself
-when it is useful.
-
-For project ownership with final approval reserved to the user, relevant behavioral checks and
-integration verification are still required for the batch. If CI is requested, record the actual CI
-run and revision and wait for its terminal result. Missing, inaccessible, pending, or failing CI is
-not green: report the batch as blocked or awaiting verification, never ready. The owner assesses
-the evidence through delegates before handing off a batch with changes, check/CI results, and
-material limitations.
+Delegated calls that can take more than a few seconds run in the background when the host supports
+it, with a time limit on long external CLI calls. Continue on completion notifications rather than
+polling.
 
 ## Autonomous issue mode
 
@@ -340,10 +175,9 @@ Choose the profile yourself. Do not require the user to classify the issue or ap
 PR creation may happen earlier when it shortens the loop. Do not re-run unaffected checks after a
 correction.
 
-The Implementer never verifies its own work. Record implementer and verifier names in the state so
-the gate can reject self-approval. Use a different model family when risk justifies it; do not
-require one for a documentation fix. Compatible roles may share an agent: the Criteria engineer may
-verify a straightforward issue, provided it did not implement it.
+The implementer may verify its own work when it exercises the result in the real environment; an
+independent verifier can add confidence when risk justifies the cost. Record implementer and
+verifier names in the state.
 
 ### Correction loop
 
