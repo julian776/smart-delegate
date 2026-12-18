@@ -40,7 +40,7 @@ Quality comes first: when a task sits between two tiers, the stronger one wins. 
 
 OpenCode is optional. When the CLI or free model is unavailable, Smart Delegate records the reason and uses the next suitable profile. The configuration check may warn about a missing OpenCode executable even when the native fallback is available. Model names such as Haiku and Luna select workers through the host. External routes specify an explicit invocation.
 
-Routing is silent in the conversation, not in the record. The coordinator selects the cheapest profile that can do the job and escalates automatically when a result is wrong, a check fails, or the work needs more judgment than the profile covers. It does not ask whether a stronger model is allowed, and it does not narrate the choice. The profile, model, provider, and escalation reason go in the ledger and the result, and every external provider or fallback is stated in the final result.
+Routing is recorded, not narrated. The coordinator selects the cheapest profile that can do the job and escalates automatically when a result is wrong, a check fails, or the work needs more judgment than the profile covers. It does not ask whether a stronger model is allowed, and it does not narrate the choice. The profile, model, provider, and escalation reason go in the ledger and the result, and every external provider or fallback is stated in the final result.
 
 ### Roles and the completion rule
 

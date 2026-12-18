@@ -54,7 +54,7 @@ Never guess flags, and never ask the user to paste the configuration.
 If Smart Delegate or its configured invocation mechanism is unavailable, use the host environment's
 normal delegation tools. Do not invent tools or model identifiers.
 
-## Routing stays internal
+## Routing is recorded, not narrated
 
 Do not ask whether a stronger model is allowed, and do not narrate routine routing. Select the
 cheapest capable profile, escalate automatically when the evidence shows it was not enough, and

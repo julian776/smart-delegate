@@ -78,13 +78,14 @@ When you delegate, pass the selected profile's `invocation` text verbatim in the
 with its `description` when it helps the delegate. Do this on every delegation, not only the first.
 For enabled `review` and `qa` stages, pass their `description` and `invocation` the same way.
 
-## Routing is silent
+## Routing is recorded, not narrated
 
 Never ask the user which model, profile, or provider to use, and do not narrate routine routing. Do
-not report that a cheaper worker was chosen or that a stronger one was needed. Do not hide routing
-either: record the profile, model, provider, invocation, and the reason for any switch in the
-coordination ledger and the result record, and state every external provider and every fallback in
-the final result. Silence means no ceremony, not no evidence.
+not report that a cheaper worker was chosen or that a stronger one was needed. Always record and
+disclose the route instead: record the profile, model, provider, invocation, and the reason for any
+switch in the coordination ledger and the result record, and state every external provider and every
+fallback in the final result. The user gets the outcome and the provenance, not a running
+commentary.
 
 Default to the cheapest profile that can reliably finish the assignment, and escalate without asking
 when the evidence says it was not enough: a wrong or shallow result, a failed check, a
