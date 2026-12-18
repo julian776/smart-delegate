@@ -76,7 +76,8 @@ rather than claiming provider diversity. Do not manufacture extra tasks to distr
 
 When you delegate, pass the selected profile's `invocation` text verbatim in the assignment, along
 with its `description` when it helps the delegate. Do this on every delegation, not only the first.
-For enabled `review` and `qa` stages, pass their `description` and `invocation` the same way.
+For an enabled `qa` stage, pass its `description` and `invocation` the same way. Workers QA their
+own work against the assignment's acceptance criteria before reporting back.
 
 ## Routing is recorded, not narrated
 
@@ -129,7 +130,7 @@ This contract is required for cost control, not for style. It depends on the cav
 installed, but a delegate without it still receives the instruction above and still returns a
 terse, complete report.
 
-A configuration may contain an ordered `models` list and optional `review` and `qa` stages:
+A configuration may contain an ordered `models` list and an optional `qa` stage:
 
 ```yaml
 models:
@@ -142,15 +143,6 @@ models:
     invocation: |
       Invoke the configured worker with the assignment on stdin.
       Preserve the worker's structured result.
-
-review:
-  enabled: true
-  description: |
-    Review completed changes for correctness and regressions.
-    Include maintainability findings supported by evidence.
-  invocation: |
-    Invoke the configured reviewer with the completed diff.
-    Request prioritized findings with file references.
 
 qa:
   enabled: true
@@ -169,7 +161,7 @@ every section, and every parameter are optional. Supported parameters are:
   available in the environment.
 - `models[].title`: human-readable profile label; it does not need to match a provider model ID.
   A profile may describe a capability tier (Fast, Deep) or a named role (Explorer, Implementer,
-  Planner, Criteria, Reviewer, QA, Visual). A role fixes one job, one expected report, and the
+  Planner, Criteria, QA, Visual). A role fixes one job, one expected report, and the
   boundaries of what the delegate may do; a tier only expresses capability and relative cost.
 - `models[].model`: optional model name or ID, or a list of them in preference order (for example
   `[Sonnet, Terra]`). Use the first one available in the environment, passing it as the model
@@ -184,10 +176,6 @@ every section, and every parameter are optional. Supported parameters are:
   preferred. Entries without it retain file order after entries with an explicit priority.
 - `models[].invocation`: free-form instructions for invoking the profile through an agent, model,
   CLI, API, or other tool. Inject it into the assignment and follow it when the profile is selected.
-- `review`: post-change review stage. Its presence enables automatic review unless disabled.
-- `review.enabled`: boolean; `false` disables review and any other value or omission enables it.
-- `review.description`: free-form review scope and selection guidance.
-- `review.invocation`: free-form instructions for invoking a reviewer or review tool.
 - `qa`: post-change quality-assurance stage. Its presence enables automatic QA unless disabled.
 - `qa.enabled`: boolean; `false` disables QA and any other value or omission enables it.
 - `qa.description`: free-form QA scope, acceptance criteria, and selection guidance.
@@ -213,8 +201,8 @@ Prefer paths relative to the configuration file or project and state which base 
 must inspect the script's usage help or relevant source before its first execution, must not guess
 missing arguments, and must preserve the user's authorization boundaries when running it.
 
-Ignore empty model entries and unknown parameters that cannot inform routing. For an enabled review
-or QA stage without `invocation`, select an appropriate configured profile and available delegation
+Ignore empty model entries and unknown parameters that cannot inform routing. For an enabled QA
+stage without `invocation`, select an appropriate configured profile and available delegation
 mechanism. Pass enabled stages to Coordinator; Smart Delegate selects and invokes their workers.
 
 Treat descriptions as selection guidance, not keyword rules. If no invocation is provided, use the
@@ -255,7 +243,7 @@ When profiles distinguish Reader and Writer, select the role before the capabili
 Readers inspect, investigate, plan, and review without project edits or mutating commands.
 Writers edit assigned paths and run relevant checks; checks that write artifacts need suitable
 write permissions or an isolated worktree. Respect the invocation's actual permission controls:
-role labels alone do not enforce a sandbox. Independent review uses a separate reader worker.
+role labels alone do not enforce a sandbox.
 These roles use existing titles and descriptions, not additional configuration keys.
 
 Compare the task against any configured profile information. Consider ambiguity, breadth, required

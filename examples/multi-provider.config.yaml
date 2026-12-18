@@ -184,14 +184,6 @@ models:
     returns a small, complete report; see the Report contract section in the smart-delegate SKILL.md.'
   model:
   - Sonnet
-review:
-  enabled: true
-  description: |-
-    Review each change independently at its final revision. Use an appropriate Reader profile:
-    Focused DeepSeek for small MiniMax edits, Deep Codex or Claude fallback for substantive
-    DeepSeek changes. Never review your own implementation. Return prioritized findings
-    with file references and evidence, or explicitly report no findings. Do not edit files.
-    Select and follow the reader's invocation rather than forcing every review to one provider.
 qa:
   enabled: true
   description: |-

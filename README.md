@@ -2,7 +2,7 @@
 
 A provider-agnostic plugin for **intelligent multi-agent coordination**. It separates four concerns: project knowledge (project skills), model routing (Smart Delegate), issue orchestration (Coordinator), and independent evaluation (Verification).
 
-Assign one engineering issue and leave. Coordinator owns it from acceptance criteria through implementation, independent review, behavioral verification, corrections, and the PR/CI lifecycle. It returns either a verified, merge-ready result or an actionable blocker. Routine failures do not come back to you.
+Assign one engineering issue and leave. Coordinator owns it from acceptance criteria through implementation, behavioral QA, corrections, verification, and the PR/CI lifecycle. It returns either a verified, merge-ready result or an actionable blocker. Routine failures do not come back to you.
 
 ## Skills
 
@@ -45,12 +45,12 @@ Routing is recorded, not narrated. The coordinator selects the cheapest profile 
 ### Roles and the completion rule
 
 A configuration may describe **roles** instead of capability tiers. A role is one job with one model,
-one expected report, and explicit boundaries: Explorer, Implementer, Planner, Criteria, Reviewer,
-QA, QA user perspective, Visual. The coordinator spawns a role, never a generic agent, and every
+one expected report, and explicit boundaries: Explorer, Implementer, Planner, Criteria, QA,
+QA user perspective, Visual. The coordinator spawns a role, never a generic agent, and every
 assignment names the role, the single task, the boundaries, and the report that role returns.
 
-The same role can be spawned several times — several Implementers on disjoint paths, several
-Reviewers on separate diffs — and each one still gets exactly one task.
+The same role can be spawned several times — several Implementers on disjoint paths — and each
+one still gets exactly one task.
 
 **A task is complete when its acceptance criteria are met.** Not when a delegate says it is done,
 not when the code compiles, not when the tests pass. Before the work starts, the coordinator spawns
@@ -88,49 +88,45 @@ by construction: the test encodes the assumption, the assumption is what is wron
 therefore passes. When the user-perspective half is not possible, report it as an explicit
 limitation rather than letting a green mechanical run stand in for it.
 
-#### Order: implement, review, correct, verify
+#### QA the work
 
-Review runs before verification, always. Verifying a change that review is about to reject wastes
-the verification and produces exactly the outcome that erodes trust in the pipeline — a green
-result on code nobody checked. The Implementer's own report is a claim; the Reviewer's verdict and
-QA's evidence are the two independent things that make a change ready.
+Workers QA their own work before reporting back. The Implementer exercises the change against its
+acceptance criteria, records evidence, and reports limitations plainly. QA verdicts and evidence
+determine completion. Review is a judgment call the agent makes for itself when it is useful.
 
 ```
-implement -> review -> correct -> verify (both halves) -> re-review if corrected -> ready
+implement -> QA (both halves) -> correct -> verify -> ready
 ```
-
-A correction changes the revision, so the earlier review no longer certifies it. Reviewing once
-and then correcting leaves an unreviewed revision, and that revision is what reaches the user.
 
 ### Autonomous issue execution
 
-Assign one issue, authorize the repository and delivery state, and leave. Coordinator discovers project capabilities, delegates acceptance criteria, implements, reviews, verifies, corrects, opens or updates the PR, watches required CI, and terminates with evidence.
+Assign one issue, authorize the repository and delivery state, and leave. Coordinator discovers project capabilities, delegates acceptance criteria, implements, runs QA, verifies, corrects, opens or updates the PR, watches required CI, and terminates with evidence.
 
 **Input**: issue objective, repository, execution permissions, resource budget, optional acceptance criteria and project constraints.
 **Output**: final status, implementation revision, evidence per criterion, PR state, resource consumption, blockers.
 
-This is the complete interface a future Project Coordinator, CLI, or Linear integration needs. It does not need to know about internal review, correction, or verification steps.
+This is the complete interface a future Project Coordinator, CLI, or Linear integration needs. It does not need to know about internal QA, correction, or verification steps.
 
 The loop:
 
 ```
-intake -> discover skills -> criteria -> implement -> independent review
+intake -> discover skills -> criteria -> implement -> QA
   -> correct -> independent verification -> PR -> required CI -> gate -> report
 ```
 
-Review precedes verification, because verifying a revision that review will reject wastes the run. PR creation may start earlier when it shortens the loop. A correction pins a new revision, invalidates evidence tied to the old one, and re-runs only affected checks.
+PR creation may start earlier when it shortens the loop. A correction pins a new revision, invalidates evidence tied to the old one, and re-runs only affected checks.
 
 Three execution profiles, selected by the coordinator without asking the user:
 
 | Profile | Use for | Work |
 |---|---|---|
-| Lightweight | docs, mechanical, contained fixes | minimal criteria, implementation, independent review plus an appropriate check, CI |
-| Standard | ordinary bugs, features, API and UI changes | criteria, implementation, review, behavioral verification, corrections, PR and CI |
+| Lightweight | docs, mechanical, contained fixes | minimal criteria, implementation, QA check, CI |
+| Standard | ordinary bugs, features, API and UI changes | criteria, implementation, behavioral QA, corrections, verification, PR and CI |
 | Enhanced | performance, concurrency, security, complex integration | standard plus specialist investigation and stronger or additional independent evaluation |
 
 **Acceptance criteria are recorded before implementation.** Each criterion names an observable outcome and its deciding check. The coordinator may amend one when investigation proves an assumption wrong, but only with a justification and independent approval, and the change is recorded. The completion gate rejects an edit made outside that record, so a criterion cannot be silently weakened to make a failing implementation pass.
 
-**Independent evaluation is mandatory.** The Implementer never approves its own work. Reviewer and Verifier are separate responsibilities; a straightforward issue may combine them in one independent agent and execution context, but never with the Implementer. The gate rejects a reviewer or verifier named as an implementer. Different model families improve independence when risk justifies the cost, but separation from implementation matters more than vendor diversity.
+**Verification independence is mandatory.** The Implementer never verifies its own work, though it QA-checks its own change before reporting. The gate rejects a verifier named as an implementer. Different model families improve independence when risk justifies the cost, but separation from implementation matters more than vendor diversity.
 
 **State, recovery, and budgets.** One issue's state lives in `.smart-delegate/issues/<id>.json`, written through the coordinator's state script:
 
@@ -144,7 +140,7 @@ python3 skills/coordinator/scripts/issue-state.py --issue PAY-142 gate
 python3 skills/coordinator/scripts/issue-state.py --issue PAY-142 report --write
 ```
 
-`gate` exits 0 only when every criterion is PASS with evidence on the delivered revision, an independent reviewer approved that revision with no blocking findings, required CI is green on that revision, the PR is in its authorized state, no blocker remains, and the budget is not exhausted. Exit 1 lists open gates, exit 3 is a recorded blocker, exit 4 is an exhausted budget. On interruption, read the state, reconcile the branch and PR, and resume from the recorded phase without duplicating implementation, workers, or PRs.
+`gate` exits 0 only when every criterion is PASS with evidence on the delivered revision, required CI is green on that revision, the PR is in its authorized state, no blocker remains, and the budget is not exhausted. Exit 1 lists open gates, exit 3 is a recorded blocker, exit 4 is an exhausted budget. On interruption, read the state, reconcile the branch and PR, and resume from the recorded phase without duplicating implementation, workers, or PRs.
 
 Limits come from the optional `execution` configuration section: `max_delegates` (default 3), `max_correction_cycles` (default 3), `deadline`, `delivery`, `auto_merge`, and `max_model_cost_usd`. After three correction cycles without meaningful progress, the coordinator changes strategy or reports a blocker instead of repeating the same failing action.
 
@@ -155,7 +151,6 @@ PAY-142 — Payments endpoint optimization
 Status: Verified, merge ready.
 Outcome: p95 latency 200 ms -> 46 ms on the defined workload.
 Criteria: latency PASS, payment correctness PASS, idempotency PASS, tenant isolation PASS.
-Review: no unresolved blocking findings.
 CI: all required checks passed at revision 9f2c1ab.
 Corrections: 2. Human interventions: 0.
 PR: https://github.com/example/repo/pull/142
@@ -167,7 +162,7 @@ A blocker report states the exact problem, attempted solutions, remaining option
 ```
 BT-81 — Historical market data integration
 Status: Blocked (credentials).
-Completed: implementation, unit tests, independent review.
+Completed: implementation, unit tests, QA.
 Blocker: development provider API credentials unavailable.
 Attempted: existing dev config, local mocks, provider sandbox.
 Required action: provide authorized development credentials or approve mock-based verification.
@@ -276,16 +271,6 @@ models:
       The `--agent plan` flag is required for this role: it is the one that cannot edit.
       Capture stdout, stderr, exit status, and the final `step_finish` event.
 
-review:
-  enabled: true
-  description: |
-    Review completed changes for regressions.
-    Include maintainability findings with evidence.
-    Run this stage BEFORE verification.
-  invocation: |
-    Route through the Reviewer role's invocation.
-    Pass the completed diff and the acceptance criteria on stdin.
-    Record the revision that was reviewed.
 qa:
   enabled: true
   description: |
@@ -312,10 +297,6 @@ The file, every section, and every parameter are optional:
 | `models[].description` | Guidance describing the work suited to the profile. |
 | `models[].priority` | Numeric preference among equally suitable profiles; lower numbers win. |
 | `models[].invocation` | Free-form instructions for invoking the agent, model, CLI, API, or tool. |
-| `review` | Enables automatic post-change review when present, unless explicitly disabled. |
-| `review.enabled` | Set to `false` to disable review; omission means enabled. |
-| `review.description` | Free-form review scope and worker-selection guidance. |
-| `review.invocation` | Free-form instructions for invoking the reviewer or review tool. |
 | `qa` | Enables automatic post-change behavioral QA when present, unless explicitly disabled. |
 | `qa.enabled` | Set to `false` to disable QA; omission means enabled. |
 | `qa.description` | Free-form QA scope, acceptance criteria, and worker-selection guidance. |
@@ -370,10 +351,10 @@ an operating-system sandbox. Checks that generate build artifacts may need a wri
 isolated worktree. Role names are routing guidance in existing `title` and `description` fields;
 there are no new `reader` or `writer` configuration keys.
 
-Choose the role first, then a capable tier. Independent review selects a reader other than the
-implementer, preferably from another model family for substantive changes. Both review and QA
-are enabled in both examples; bundled defaults leave them optional. A routine batch does not need
-a strongest-model pass.
+Choose the role first, then a capable tier. A reader other than the implementer provides
+independence when requested, preferably from another model family for substantive changes. QA
+is enabled in both examples; bundled defaults leave it optional. A routine batch does not need a
+strongest-model pass.
 
 Neither example is loaded automatically. From a checkout, copy your chosen example to
 `~/.config/smart-delegate/config.yaml`, preserving any existing configuration first.
@@ -428,12 +409,12 @@ shared by several profiles, put the implementation in a script and use `invocati
 agent how to run it:
 
 ```yaml
-review:
+qa:
   invocation: |
-    Run `.smart-delegate/scripts/review.sh` from the project root.
-    Pass the complete review assignment on stdin.
+    Run `.smart-delegate/scripts/qa.sh` from the project root.
+    Pass the complete QA assignment on stdin.
     Read JSON findings from stdout.
-    Exit code 0 means the review completed, even when findings exist.
+    Exit code 0 means QA completed, even when findings exist.
     A nonzero exit means execution failed; preserve and report stderr.
 ```
 
@@ -442,7 +423,7 @@ exit-code semantics, prerequisites, and safe failure behavior. Paths should be r
 configuration file or project, with the base stated explicitly. The agent should inspect the
 script's help or relevant source before first use and must not guess missing arguments.
 
-Review inspects the quality and correctness of the changes. QA exercises observable behavior. Coordinator runs enabled stages automatically, routes them through Smart Delegate, and feeds actionable failures back into the correction loop.
+QA exercises observable behavior and checks acceptance criteria. Coordinator runs an enabled QA stage automatically, routes it through Smart Delegate, and feeds actionable failures back into the correction loop.
 
 ### Owner and follower coordination
 
@@ -454,7 +435,7 @@ and verifies results through independent workers.
 For ongoing project ownership, the defaults are three tasks per batch (maximum five) and at most
 three active delegates, including external CLI workers. At the user's final-approval checkpoint,
 the owner hands over one verified batch and waits before implementing another. Explicit requests
-for reviews, QA, or CI apply even when optional configuration sections are absent or disabled.
+for QA or CI apply even when optional configuration sections are absent or disabled.
 Requested CI must pass on the final revision before the batch is called ready.
 
 The project-local ledger records assignments, dependencies, worker handles, routing, revisions,

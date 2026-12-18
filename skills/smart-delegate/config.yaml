@@ -98,18 +98,9 @@ models:
       Append the report contract to the assignment so the delegate returns a small, complete
       report; see the Report contract section in SKILL.md.
 
-# Optional post-change stages. Uncomment either section to enable it. Both
-# skills read these sections from this same file; no per-skill config is needed.
-# Every parameter is optional, so `review: {}` and `qa: {}` are valid.
-# review:
-#   enabled: true
-#   description: |
-#     Review completed changes for correctness and regressions.
-#     Include maintainability findings supported by evidence.
-#   invocation: |
-#     Invoke the configured reviewer with the completed diff.
-#     Request prioritized findings with file references.
-#
+# Optional post-change QA stage. Uncomment to enable it. Both skills read
+# this section from this same file; no per-skill config is needed.
+# Every parameter is optional, so `qa: {}` is valid.
 # qa:
 #   enabled: true
 #   description: |
@@ -131,8 +122,8 @@ models:
 
 # For complex invocation logic, reference a script instead of embedding many
 # shell commands here. Explain its path, inputs, outputs, and failure behavior:
-# review:
+# qa:
 #   invocation: |
-#     Run `.smart-delegate/scripts/review.sh` from the project root.
+#     Run `.smart-delegate/scripts/qa.sh` from the project root.
 #     Pass the assignment on stdin. Read JSON findings from stdout.
-#     A nonzero exit means the review could not complete; report stderr.
+#     A nonzero exit means QA could not complete; report stderr.

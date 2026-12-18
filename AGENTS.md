@@ -65,7 +65,7 @@ authentication, model access, or execution. The test suite is standard library o
 ## Working in this repository
 
 - **The configuration schema is fixed.** Profiles use `title`, `model`, `description`, `priority`,
-  `invocation`, and the optional `review`, `qa`, and `execution` stages. Do not invent new keys —
+  `invocation`, and the optional `qa` and `execution` stages. Do not invent new keys —
   the loader and every skill read only the documented fields.
 - **A configuration file replaces the defaults entirely.** There is no merging. A profile list
   that omits a tier means that tier does not exist, not that it falls back.
@@ -75,7 +75,7 @@ authentication, model access, or execution. The test suite is standard library o
   the routing skill, the bundled `config.yaml`, and the `examples/` in the same commit, because the
   same behaviour is described in several places.
 - **Keep project knowledge out of orchestration.** Generated project skills teach operation only.
-  Acceptance criteria, verdicts, independence, review requirements, and completion conditions
+  Acceptance criteria, verdicts, verification independence, and completion conditions
   belong to the coordinator assignment, never to a project skill.
 - **Registration changes metadata only.** `skill-metadata.py register` must preserve the skill body
   byte-for-byte. Adaptation needs explicit user authorization and the smallest necessary change.

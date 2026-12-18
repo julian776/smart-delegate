@@ -73,7 +73,6 @@ class IssueStateTest(unittest.TestCase):
         path.write_text(json.dumps(data))
         result = self.state("gate", expect=1)
         self.assertIn("was verified by its implementer", result.stdout)
-        self.assertIn("reviewer is the implementer", result.stdout)
 
     def test_blank_verifier_is_refused(self):
         self.init()
@@ -81,15 +80,15 @@ class IssueStateTest(unittest.TestCase):
                             "--evidence", "self", "--by", "   ", expect=2)
         self.assertIn("verifier name", result.stderr)
 
-    def test_blank_reviewer_in_state_cannot_certify(self):
+    def test_review_is_optional_for_the_gate(self):
         self.init()
         self.complete_evidence()
         path = self.state_dir / "PAY-142.json"
         data = json.loads(path.read_text())
-        data["review"]["reviewer"] = "   "
+        data["review"] = {"verdict": "none", "revision": "", "reviewer": "", "blocking": []}
         path.write_text(json.dumps(data))
-        result = self.state("gate", expect=1)
-        self.assertIn("reviewer identity missing", result.stdout)
+        result = self.state("gate")
+        self.assertIn("PASS PAY-142", result.stdout)
 
     def test_implementer_cannot_approve_amendment_by_case(self):
         self.init()
@@ -115,7 +114,6 @@ class IssueStateTest(unittest.TestCase):
         self.state("set-revision", "rev2")
         result = self.state("gate", expect=1)
         self.assertIn("C1 is PENDING", result.stdout)
-        self.assertIn("review verdict is none", result.stdout)
         self.assertIn("required CI is unknown", result.stdout)
         self.complete_evidence()
         self.state("gate")
@@ -256,13 +254,11 @@ class IssueStateTest(unittest.TestCase):
                             "--criteria", bad, expect=2)
         self.assertIn("must be a list", result.stderr)
 
-    def test_blocking_review_finding_blocks_completion(self):
+    def test_review_findings_do_not_gate_completion(self):
         self.init()
         self.complete_evidence()
-        self.state("review", "--verdict", "approve", "--reviewer", "reviewer-b",
-                   "--blocking", "missing idempotency")
-        result = self.state("gate", expect=1)
-        self.assertIn("blocking review finding", result.stdout)
+        result = self.state("gate")
+        self.assertIn("PASS PAY-142", result.stdout)
 
     def test_ci_and_pr_required_by_default(self):
         self.init()

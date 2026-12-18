@@ -411,14 +411,6 @@ models:
     every item, a complete enumeration, or an exact value, give every one of them.
     Report only what the assignment asked for: findings, evidence, and any blocker.
 
-review:
-  enabled: true
-  description: |-
-    Require an independent reader for each change and review the final revision after corrections.
-    Use Focused Reader DeepSeek for small MiniMax changes. For DeepSeek implementation use
-    Claude Sonnet Reader, escalating to Codex Sol/Opus only for substantive complexity or unresolved
-    findings. Never use the implementing worker as its reviewer. Report evidence-backed findings
-    and revision reviewed; no edits by reviewer. Route through the selected reader invocation.
 qa:
   enabled: true
   description: |-

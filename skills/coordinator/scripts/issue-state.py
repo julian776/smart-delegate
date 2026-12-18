@@ -669,19 +669,6 @@ def evaluate(state):
             elif not [name for name in approved if normalize_name(name) not in implementer_keys]:
                 reasons.append(f"{item['id']} amendment lacks independent approval")
 
-    review = state.get("review", {})
-    if review.get("verdict") != "approve":
-        reasons.append(f"review verdict is {review.get('verdict', 'none')}")
-    if review.get("verdict") == "approve" and review.get("revision") != revision:
-        reasons.append("review is not for the delivered revision")
-    if review.get("blocking"):
-        reasons.append(f"{len(review['blocking'])} blocking review finding(s) remain")
-    if review.get("verdict") == "approve" and normalize_name(review.get("reviewer", "")):
-        if normalize_name(review["reviewer"]) in implementer_keys:
-            reasons.append("reviewer is the implementer")
-    elif review.get("verdict") == "approve":
-        reasons.append("reviewer identity missing; independence unproven")
-
     ci = state.get("ci", {})
     if ci.get("required", True):
         if ci.get("status") != "green":

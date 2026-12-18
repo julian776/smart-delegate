@@ -15,7 +15,7 @@ reports to the coordinator, and the coordinator answers for what they return.
 It has two modes. In **supervised** mode it coordinates a request and pauses at the checkpoints the
 user reserved. In **autonomous issue** mode it owns one engineering issue from assignment to
 verified completion, removing routine checkpoints but not correctness gates. Both modes use the
-same roles, routing, review, and verification rules below.
+same roles, routing, and QA rules below.
 
 The coordinator does not implement. It does not read code, search, edit, run tests, or investigate.
 It decomposes the work, asks agents to do it, checks what comes back, and reports one coherent
@@ -80,14 +80,14 @@ spawn the Criteria role to turn the request into a numbered, checkable list. Eac
 observable and names what decides it. "The function returns the correct result" is not a
 criterion; "subtract(5, 3) returns 2, verified by the test suite" is.
 
-From then on, every role receives that list. The Implementer satisfies it, the Reviewer checks
-the change against it, and QA returns a verdict per criterion with the evidence that decided it.
+From then on, every role receives that list. The Implementer satisfies it and QA exercises the
+change against each criterion, returning a verdict with the evidence that decided it.
 
 The coordinator then compares the returned verdicts against the list itself, and decides:
 
-- Every criterion met, with evidence, and both verification halves complete — the task is done.
-- Any criterion unmet, any criterion without a deciding check, or either verification half
-  incomplete — the task is not done. Route the specific unmet items back to the Implementer.
+- Every criterion met, with evidence, and QA complete — the task is done.
+- Any criterion unmet, any criterion without a deciding check, or incomplete QA — the task is not
+  done. Route the specific unmet items back to the Implementer.
 
 A criterion with no deciding check counts as unmet. A delegate's summary of its own work counts
 as a claim, not as evidence. The coordinator does not inspect the work itself to decide whether a
@@ -105,23 +105,22 @@ names a role, and the role decides what the delegate may and may not do.
 
 A role has four parts, and every assignment carries all four:
 
-- **The role.** Which one it is: Criteria, Explorer, Implementer, Planner, Reviewer, QA, QA user
+- **The role.** Which one it is: Criteria, Explorer, Implementer, Planner, QA, QA user
   perspective, or Visual. The role fixes the delegate's single job and its boundaries.
-- **The one task.** Exactly one outcome, stated concretely. "Review the diff in `src/auth/` and
-  report findings", not "review the auth work".
+- **The one task.** Exactly one outcome, stated concretely. "Summarize the API in
+  `src/auth/`", not "look at the auth work".
 - **The boundaries.** What the delegate must not touch: excluded paths, files it may not edit,
   decisions it may not make, and the fact that it must not spawn other agents.
 - **The expected report.** What the delegate returns, in the form that role always uses.
 
 The same role can be spawned several times over a piece of work — several Implementers on disjoint
-paths, or several Reviewers on separate diffs — and each one still gets exactly one task. Two
+paths — and each one still gets exactly one task. Two
 agents working the same files at once is a conflict, not parallelism; give them disjoint owned
 paths, or an isolated worktree each.
 
 Choose the role by the kind of work, not by how much of it there is. A large implementation is
 still one Implementer task if it has one outcome; three unrelated fixes are three Implementer
-tasks even if each is small. A Reviewer that also fixes what it finds has stopped being a Reviewer,
-and its verdict is no longer independent.
+tasks even if each is small.
 
 Delegate each role through Smart Delegate, which selects the model and the invocation. The
 configured profile's description carries the role's boundaries, so pass it to the delegate along
@@ -135,7 +134,7 @@ decision remains unresolved.
 
 For ongoing project ownership, default to batches of three related tasks, with five as the maximum
 unless the user specifies otherwise. Smaller batches are appropriate for substantial changes.
-Default to at most three active delegates across implementation, planning, review, and QA combined;
+Default to at most three active delegates across implementation, planning, and QA combined;
 respect lower host limits. Count external CLI workers too. Queue the rest. Parallel writes need
 isolated worktrees or disjoint owned paths; order dependent or overlapping edits.
 
@@ -152,7 +151,7 @@ worker/session handles, status, attempts, changed artifacts or revision, and ver
 Keep raw logs in artifacts, not the owner's context. Recover this state before resuming work; do
 not launch duplicate workers after a context reset.
 
-Use states such as queued, active, awaiting review, verifying, ready, and blocked. A worker finishing
+Use states such as queued, active, verifying, ready, and blocked. A worker finishing
 is an event, not proof that the task is ready. On a completion, blocker, or dependency event, update
 the ledger, check the evidence, and dispatch only the next eligible assignment. Prefer completion
 notifications; when a CLI has none, use bounded status checks on its recorded process/session.
@@ -228,101 +227,44 @@ hung worker cannot stall the run.
 5. Give each delegate the context it needs, the acceptance criteria that apply to it, the expected
    deliverable, and a request for a concise report. Avoid passing unrelated conversation history.
 6. Check returned results and artifacts against the assignment rather than accepting a success
-   claim at face value. Verify by asking another agent, not by doing the work yourself.
+   claim at face value. Verify through QA evidence, not by doing the work yourself.
 7. Adapt the remaining work when an assumption changes, a dependency fails, or results conflict.
-8. Integrate the outputs and run configured post-change stages.
+8. Integrate the outputs and run QA on the result.
 9. Compare the returned verdicts against the acceptance criteria, perform proportionate final
    verification through delegates, and report one coherent result.
 
 Keep coordination state lightweight. Share a plan with the user when it materially helps them
 understand progress, but do not expose noisy internal bookkeeping.
 
-## Run configured review and QA
+## QA the work
 
-Use the `review` and `qa` sections from the same Smart Delegate configuration loaded above. After
-changes are complete:
+Workers QA their own work before reporting back. The Implementer exercises the change against its
+acceptance criteria — mechanical checks and, when there is a user-facing surface, the running
+application — and records the evidence. A green test run is not QA by itself; exercise the flow a
+person would use.
 
-- When `review` is present and `enabled` is not `false`, review the resulting diff or artifacts
-  automatically. Prefer a worker that did not implement the changes when an independent delegate is
-  available. Report concrete findings with evidence; do not invent issues to justify the stage.
-- When `qa` is present and `enabled` is not `false`, exercise the changed behavior against the
-  request and acceptance criteria automatically. Use suitable tests, checks, or focused manual
-  exercises available in the environment.
+QA covers UI and UX when the change has a user-facing surface: it renders and works as specified,
+states and errors are handled, the copy is correct. Drive the running app with screenshots or
+console output as evidence. If the user-perspective check is not possible, report that as an
+explicit limitation rather than passing a mechanical run off as complete.
 
-When the change has a user-facing surface, QA also covers UI verification (it renders and works as
-specified) and UX verification (the flow is clear, states and errors are handled, nothing
-regresses). Drive the running app with screenshots or console output as evidence, and delegate the
-judgment to an agent suited to design review when one is available.
+When `qa` is configured and enabled, also exercise the changed behavior against the request and
+acceptance criteria. Report failures with evidence and route them back to the Implementer.
 
-Review and QA are separate: review inspects the quality and correctness of changes, while QA tests
-observable behavior. They may run together only when independent. Delegate each stage through
-Smart Delegate, which selects the worker when invocation is absent.
+QA verdicts and evidence determine completion. Review is a judgment call the agent makes for itself
+when it is useful.
 
-### Review before verification, always
-
-Run review first, then verification. This order is not a preference.
-
-Verifying a change that review is about to reject wastes the verification, and it produces exactly
-the failure that erodes trust in the whole pipeline: a green verification that later turns out to
-have been run against code nobody had actually checked. The Implementer's own report is a claim,
-not evidence. A delegate that says "done" and passes a test it wrote has verified that its own
-assumption is self-consistent, which is not the same as the change being correct.
-
-So the sequence is:
-
-1. **Implement.** The Implementer makes the change and reports what it did.
-2. **Review.** An independent Reviewer, one that did not implement the change, inspects the diff
-   and returns a verdict of approve or request changes, with findings.
-3. **Correct.** Route the reviewer's findings back to the Implementer. The Reviewer does not edit.
-4. **Verify, in two halves.** Both halves are required, and they fail differently.
-   - *Mechanical checks:* the unit tests, integration tests, end-to-end tests, linters, type
-     checks, and builds that cover the change, with each acceptance criterion checked
-     independently against the request.
-   - *User perspective:* the running application, exercised the way a person would use it. Does
-     the flow make sense, does it look right, is it usable, are the states and errors handled,
-     is the copy correct. Visual evidence goes to the Visual role with the image attached.
-5. **Re-review if corrected.** A correction changes the revision, and the earlier review no longer
-   certifies it. Review the corrected diff again, then rerun only the affected checks.
-
-Mechanical checks alone are not verification. A change can pass every test and still ship a broken
-flow, a confusing label, an error the user hits on the second click, or an interface that does not
-match the specification. That failure mode is the reason the user-perspective half exists, and it
-is invisible to a test suite by construction: the test encodes the assumption, the assumption is
-what is wrong, and the test therefore passes.
-
-When the user-perspective half was not possible — no runnable application, no display, no way to
-exercise the flow — report that as an explicit limitation. Do not let a green mechanical run stand
-in for it, and do not report the change as fully verified when it is only half verified.
-
-Step 5 is what keeps the gate meaningful. Reviewing once and then correcting produces an
-unreviewed revision, and that revision is exactly what gets handed to the user.
-
-A change is ready only when it has passed review with no unresolved findings, and has passed both
-verification halves on that same revision. If either half is missing, the change is not ready, and
-saying so plainly is more useful than a confident "done". When review approves but verification
-fails, that is a real defect in the change and the Implementer fixes it. When review requests
-changes, fix those first and do not verify a revision that was never reviewed.
-
-Feed actionable failures back into the coordination loop, apply in-scope corrections, and rerun only
-affected checks. Stop after the configured correction limit (default three) and report the evidence.
-When a section is absent or has `enabled: false`, skip it unless the user explicitly requested that
-stage.
-An explicit request for per-change review or QA takes precedence over these defaults.
-
-For project ownership with final approval reserved to the user, require independent review of each
-change, relevant behavioral checks, and integration verification for the batch. Reviewers must not
-review their own implementation. After corrections, verify the final revision and rerun affected
-checks; earlier results do not certify a later diff. Both verification halves are required, and a
-missing user-perspective half is a reported limitation, not a pass. If CI is requested, record the
-actual CI run and revision and wait for its terminal result. Missing, inaccessible, pending, or
-failing CI is not green: report the batch as blocked or awaiting verification, never ready. The
-owner assesses the evidence through delegates before handing off a batch with changes, findings
-resolved, check/CI results, and material limitations.
+For project ownership with final approval reserved to the user, relevant behavioral checks and
+integration verification are still required for the batch. If CI is requested, record the actual CI
+run and revision and wait for its terminal result. Missing, inaccessible, pending, or failing CI is
+not green: report the batch as blocked or awaiting verification, never ready. The owner assesses
+the evidence through delegates before handing off a batch with changes, check/CI results, and
+material limitations.
 
 ## Autonomous issue mode
 
 Use this mode when the user assigns one engineering issue and authorizes owning it through verified
-completion. The user can then leave. Return either a verified, reviewed implementation or an
+completion. The user can then leave. Return either a verified implementation or an
 actionable blocker.
 
 ### Input and output
@@ -371,8 +313,8 @@ JSON entries carry `text` and `check`. Each criterion must name the check that d
 
 | Profile | Use for | Typical work |
 |---|---|---|
-| lightweight | docs, mechanical or contained changes | minimal criteria, implement, independent review plus appropriate check, CI |
-| standard | ordinary bugs, features, API or UI changes | criteria, implement, review, behavioral verification, corrections, PR and CI |
+| lightweight | docs, mechanical or contained changes | minimal criteria, implement, QA check, CI |
+| standard | ordinary bugs, features, API or UI changes | criteria, implement, behavioral QA, corrections, verification, PR and CI |
 | enhanced | performance, concurrency, security, complex integration | same plus specialist investigation and stronger or extra independent evaluation |
 
 Choose the profile yourself. Do not require the user to classify the issue or approve the profile.
@@ -381,24 +323,21 @@ Choose the profile yourself. Do not require the user to classify the issue or ap
 2. Discover project capabilities.
 3. Generate and record acceptance criteria.
 4. Delegate implementation on an isolated branch or worktree.
-5. Review the diff with an independent Reviewer.
-6. Correct blocking findings, then re-review the changed revision.
-7. Verify behavior independently against every criterion.
-8. Correct failures and re-verify only affected criteria on the new revision.
+5. QA the change against the acceptance criteria, correcting failures and re-running only affected checks.
+6. Verify behavior independently against every criterion.
+7. Correct failures and re-verify only affected criteria on the new revision.
 9. Create or update the PR when authorized.
 10. Monitor required CI and repair routine failures.
 11. Re-verify anything the final correction affected.
 12. Run the completion gate and report.
 
-Review precedes verification: never spend verification on a revision review will reject. PR
-creation may happen earlier when it shortens the loop. Do not re-run unaffected checks after a
+PR creation may happen earlier when it shortens the loop. Do not re-run unaffected checks after a
 correction.
 
-Independence is separation of responsibility, not a different vendor. The Implementer never
-approves its own work. Record implementer, reviewer, and verifier names in the state so the gate can
-reject self-approval. Use a different model family when risk justifies it; do not require one for a
-documentation fix. Compatible roles may share an agent: the Criteria engineer may verify, and a
-Reviewer may verify a straightforward issue, provided neither implemented it.
+The Implementer never verifies its own work. Record implementer and verifier names in the state so
+the gate can reject self-approval. Use a different model family when risk justifies it; do not
+require one for a documentation fix. Compatible roles may share an agent: the Criteria engineer may
+verify a straightforward issue, provided it did not implement it.
 
 ### Correction loop
 
@@ -407,7 +346,7 @@ with the failing check and its evidence. A non-blocking improvement is optional;
 subjective noise. A question needs an investigation assignment before it becomes either.
 
 After a correction, pin the new revision with `set-revision`. That invalidates evidence tied to the
-old revision. Re-review the changed diff, then rerun affected checks and criteria. Reuse earlier
+old revision. Rerun affected checks and criteria. Reuse earlier
 evidence only when the revision and the affected behavior are unchanged. After three correction
 cycles without meaningful progress, change strategy: narrower assignment, stronger model, specialist
 investigation, or a blocker report. Do not loop the same failing action.
@@ -426,7 +365,7 @@ without argument, and escalate genuinely conflicting requirements. Default deliv
 green, merge-ready PR. Merge only when the user or configuration explicitly authorizes it, and
 record that authorization with `authorize-merge --by <source>` before recording a merged state; a
 self-declared `delivery` value does not authorize a merge. When `auto_merge` is true, record
-`authorize-merge --by config:auto_merge` first; it does not skip review, verification, or CI.
+`authorize-merge --by config:auto_merge` first; it does not skip verification or CI.
 Disabling a required check or PR after it was enabled needs a recorded reason, for example
 `issue-state.py ci --status failing --no-required --reason "docs-only change"`. Never deploy to
 production.
@@ -434,7 +373,7 @@ production.
 ### State and recovery
 
 Keep state in `.smart-delegate/issues/<id>.json`, written only through the state script, with the
-concise report beside it. It records phase, objective, criteria, verdicts, revision, review, CI, PR,
+concise report beside it. It records phase, objective, criteria, verdicts, revision, CI, PR,
 attempts, budget, and blockers. On interruption, read `status`, reconcile the branch and PR, and
 continue from the recorded phase. Do not open a duplicate PR, repeat completed implementation, or
 relaunch a worker whose result is already recorded.
@@ -466,9 +405,9 @@ Report success only when the gate passes:
 
     python3 <coordinator-skill-dir>/scripts/issue-state.py --issue ID gate
 
-Exit 0 means every criterion is PASS with evidence on the delivered revision, an independent
-Reviewer approved that revision with no blocking findings, required CI is green on that revision,
-the PR is in its authorized state, no blocker remains, and the budget is not exhausted. Any other
+Exit 0 means every criterion is PASS with evidence on the delivered revision, required CI is green
+on that revision, the PR is in its authorized state, no blocker remains, and the budget is not
+exhausted. Any other
 exit means not complete: exit 1 lists open gates, exit 3 is a recorded blocker, exit 4 is an
 exhausted budget.
 
@@ -477,8 +416,8 @@ revision does not certify this one. Never report partially verified work as comp
 
 ### Report
 
-End with a concise report from `issue-state.py report`: status, outcome, criteria verdicts, review,
-CI, corrections, human interventions, PR, evidence, resources, and any blocker with attempted
+End with a concise report from `issue-state.py report`: status, outcome, criteria verdicts, CI,
+corrections, human interventions, PR, evidence, resources, and any blocker with attempted
 solutions and the exact human action required. Keep agent conversation out of it.
 
 ## Recovery and control
